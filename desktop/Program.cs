@@ -15,7 +15,9 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly:System.Reflection.AssemblyTitle("EyeCatch")]
 [assembly:System.Reflection.AssemblyDescription("EyeCatch 裸眼 3D 工作台")]
-[assembly:System.Reflection.AssemblyVersion("2.2.0.0")]
+[assembly:System.Reflection.AssemblyVersion("1.0.0.0")]
+[assembly:System.Reflection.AssemblyFileVersion("1.0.0.0")]
+[assembly:System.Reflection.AssemblyInformationalVersion("1.0.0")]
 namespace EyeCatch {
     static class Program {
         internal static readonly string Root=AppDomain.CurrentDomain.BaseDirectory;

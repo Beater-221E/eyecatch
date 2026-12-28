@@ -1,17 +1,17 @@
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdirSync, existsSync, writeFileSync, readFileSync, copyFileSync, cpSync, readdirSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { join, relative, resolve, sep } from 'node:path'
 import { unzipSync, zipSync } from 'fflate'
 import sharp from 'sharp'
 import {checkWebFile} from './public-assets.mjs'
+import pkg from '../package.json' with {type:'json'}
 
 if (process.platform!=='win32') throw Error('请在 Windows x64 上构建桌面版')
 const version='1.0.4402.50'
 const hash='ce932a5fc2e49a050839434eec3d31f8ff0b7cb8e2ffcc79cb541b256f4b1f2b'
 const archive=resolve('.cache','webview2.'+version+'.zip')
-const out=resolve(process.argv.includes('--side-by-side')?'release/EyeCatch-2.2':'release/EyeCatch')
-const examples={'Assets/Presets/晨光/preset.json':'docs/morning-light.json','Assets/Scenes/静夜/scene.json':'docs/night-scene.json'}
+const out=resolve('release',process.argv.includes('--side-by-side')?'EyeCatch-'+pkg.version:'EyeCatch')
 const folders=['Models','Motions','Scenes','Presets'].map(name=>'Assets/'+name)
 const csc=join(process.env.SystemRoot,'Microsoft.NET','Framework64','v4.0.30319','csc.exe')
 mkdirSync('.cache',{recursive:true})
@@ -59,30 +59,27 @@ if(result.status!==0) throw result.error??Error('桌面程序编译失败')
 if(!process.argv.includes('--native-only')) {
   for(const page of ['wallpaper.html','desktop.html']) if(!existsSync('dist/'+page)) throw Error('请先构建网页')
   cpSync('dist',join(out,'web'),{recursive:true})
-  for(const [file,source] of Object.entries(examples)) {
-    const path=join(out,file)
-    if(existsSync(dirname(path))) continue
-    mkdirSync(dirname(path),{recursive:true})
-    copyFileSync(source,path)
-  }
   copyFileSync('docs/wallpaper.md',join(out,'使用说明.md'))
 }
 if(!process.argv.includes('--native-only') && !process.argv.includes('--no-zip')) {
   // Only package the current build. Never traverse Assets, Models, .local or WebView data.
   const files={}
   for(const folder of folders) files['EyeCatch/'+folder]={}
-  for(const [file,source] of Object.entries(examples)) files['EyeCatch/'+file]=readFileSync(source)
   for(const name of ['EyeCatch.exe','使用说明.md',...wanted.map(s=>s.split('/').pop())])
     files['EyeCatch/'+name]=readFileSync(join(out,name))
   for(const file of readdirSync('dist',{recursive:true,withFileTypes:true})) {
     if(file.isSymbolicLink()) throw Error('构建目录不支持链接')
     if(!file.isFile()) continue
     const source=join(file.parentPath,file.name)
-    const name=source.slice(5).replaceAll('\\','/')
+    const name=relative('dist',source).split(sep).join('/')
+    // The desktop host opens desktop.html and wallpaper.html directly.
+    if(['index.html','manifest.webmanifest','sw.js'].includes(name)) continue
     const data=readFileSync(source)
     checkWebFile(name,data)
     files['EyeCatch/web/'+name]=data
   }
-  writeFileSync(resolve('release/EyeCatch-Windows-x64.zip'),zipSync(files,{level:6}))
+  const zip=resolve('release','EyeCatch-'+pkg.version+'-Windows-x64.zip')
+  writeFileSync(zip,zipSync(files,{level:6}))
+  console.log(zip)
 }
 console.log(join(out,'EyeCatch.exe'))

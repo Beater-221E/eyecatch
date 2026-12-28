@@ -1,4 +1,4 @@
-# EyeCatch 裸眼 3D 工作台 2.2
+# EyeCatch 裸眼 3D 工作台 1.0.0
 
 适用于 Windows 10 / 11 x64，使用本机 Microsoft Edge WebView2 运行时和 .NET Framework 4.8。以普通用户双击 `EyeCatch.exe`。保留同目录的 DLL、`web` 和 `Assets` 文件夹。程序从本机加载画面，无需浏览器、Node 或开发服务器。
 

@@ -31,7 +31,7 @@ pnpm run test:browser
 
 ## 自动覆盖
 
-使用 Node.js 内置测试、TypeScript 检查和 Playwright。项目根目录的 [README](../README.md) 列出了命令。生产回归用 Chrome、模拟视频设备和回环网络。基准图固定动画时间、眼位及页面大小。不同 GPU 的抗锯齿可能有少量差异，不能仅凭截图差异判断投影公式。
+使用 Node.js 内置测试、TypeScript 检查和 Playwright。生产回归用 Chrome、模拟视频设备和回环网络。基准图固定动画时间、眼位及页面大小。不同 GPU 的抗锯齿可能有少量差异，不能仅凭截图差异判断投影公式。
 
 | 范围 | 检查方式 |
 | --- | --- |

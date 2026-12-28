@@ -84,6 +84,8 @@ node scripts/hbs-unity-dance.mjs ".local/import/ビビデバ_DanceforUnity.zip" 
 
 ## 校准与隐私
 
+运行时使用 [Three.js WebGLRenderer](https://threejs.org/docs/pages/WebGLRenderer.html) 与 [MediaPipe Face Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker/web_js)。本地 [模型文件来源](https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task) 为 float16 第 1 版，SHA-256 为 `64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff`。Vite 从锁定的包中提供配套 JS 和 WASM，运行期间无需 CDN。
+
 1. 先确定画布显示区域。用于全屏时，量取全屏状态下的可见宽度，退出全屏在「视点校准」中填写毫米数，再回到全屏。改变显示区域或方向后需核对这个数值。留空会采用便于预览的模拟比例。
 2. 指针是默认输入。选择摄像头时才请求权限。使用 HTTPS 或 localhost，在自然坐姿下点「重设中心」。默认以第一个有效的头部中心方位为基准，平移头部改变视差。只使用相对镜头的水平方位和仰角，深度由「观看距离」固定。关闭自动居中后按镜头方位和相机偏移定位。
 3. 「忽略微小偏移」默认 0.45°。原地转头有轻微晃动时可调高，想感知更小幅度的平移时可调低。「跟随平滑度」控制移动过程的缓动。「跟随强度」调节平滑后的位移幅度，范围是 0.5× 到 4×。这些设置保存在本机。
