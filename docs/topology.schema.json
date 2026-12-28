@@ -1,0 +1,33 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "EyeCatch Topology",
+  "type": "object",
+  "required": ["revision","surfaces"],
+  "properties": {
+    "revision": { "type": "integer", "minimum": 0 },
+    "surfaces": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id","corners","viewport"],
+        "properties": {
+          "id": { "type": "string", "pattern": "\\S" },
+          "owner": { "type": "string", "pattern": "\\S" },
+          "corners": {
+            "type": "array", "minItems": 4, "maxItems": 4,
+            "items": { "type":"array", "minItems":3, "maxItems":3, "items":{"type":"number"} }
+          },
+          "viewport": {
+            "type": "object", "required": ["x","y","w","h"],
+            "properties": {
+              "x": { "type":"number", "minimum":0 },
+              "y": { "type":"number", "minimum":0 },
+              "w": { "type":"number", "exclusiveMinimum":0 },
+              "h": { "type":"number", "exclusiveMinimum":0 }
+            }
+          }
+        }
+      }
+    }
+  }
+}

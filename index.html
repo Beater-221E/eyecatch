@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10182d">
+  <meta name="description" content="EyeCatch 单视点裸眼 3D 模拟器，支持折叠屏、拼接屏和多窗口同步。">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/src/style.css">
+  <link rel="stylesheet" href="/src/studio.css">
+  <title>EyeCatch · 裸眼 3D 模拟器</title>
+</head>
+<body>
+<header>
+  <div class="head-inner">
+    <div class="brand"><img src="/icon.svg" width="35" height="35" alt="">EyeCatch</div>
+    <h1>裸眼 3D 模拟器</h1>
+    <div id="quick-modes"></div>
+    <button id="open-display" title="屏幕与视点设置" aria-label="屏幕与视点设置" aria-expanded="false" aria-controls="display-settings"><i data-icon="sliders"></i><span>设置</span></button>
+    <nav aria-label="工具">
+      <button id="open-json" title="拓扑配置"><i data-icon="braces"></i><span>拓扑配置</span></button>
+      <button id="open-session" title="多窗口同步"><i data-icon="copy"></i><span id="sync-title">多窗口同步</span></button>
+      <span class="divider"></span>
+      <button id="open-help" title="使用指南"><i data-icon="help"></i><span>使用指南</span></button>
+    </nav>
+  </div>
+</header>
+<main>
+  <div class="preview">
+    <section id="stage" aria-label="3D 场景预览">
+      <canvas id="view" aria-label="移动鼠标或触摸拖动视点" tabindex="0"></canvas>
+      <div id="borders" hidden></div>
+      <div class="hud-top">
+        <div class="live"><span></span><strong id="live-text">实时预览</strong></div>
+        <div class="actions">
+          <button id="show-concert" title="角色舞台" aria-label="角色舞台" aria-controls="concert-panel" aria-expanded="false"><i data-icon="user"></i><span id="actor-label">角色舞台</span></button>
+          <button id="show-motion" aria-controls="concert-panel" aria-expanded="false" hidden><i data-icon="music"></i>动作</button>
+          <button id="show-scenery" aria-controls="concert-panel" aria-expanded="false" hidden><i data-icon="layers"></i>布景</button>
+          <button id="show-render" aria-controls="concert-panel" aria-expanded="false" hidden><i data-icon="palette"></i>渲染</button>
+          <button id="pause" title="暂停动画" aria-label="暂停动画"><i data-icon="pause"></i></button>
+          <button id="fullscreen" title="全屏" aria-label="全屏"><i data-icon="expand"></i></button>
+        </div>
+      </div>
+      <div id="concert-panel" role="group" aria-label="舞台设置" hidden>
+        <div class="artist">
+          <strong id="module-name">角色</strong>
+          <button id="close-concert" aria-label="关闭舞台设置"><i data-icon="x"></i></button>
+        </div>
+        <section id="actor-module">
+          <label class="motion-picker" id="model-row" hidden>模型<select id="stage-model" aria-label="舞台模型"></select></label>
+          <div id="portrait-shots" role="group" aria-label="取景" hidden>
+            <button data-size="100">全身</button><button data-size="260">半身</button><button data-size="340">特写</button>
+          </div>
+          <label class="range" id="turn-row" hidden><span>角色朝向<output for="artist-turn"></output></span><input type="range" id="artist-turn" min="-180" max="180" step="1" value="0"></label>
+          <label class="range"><span>角色大小<output for="artist-size"></output></span><input type="range" id="artist-size" min="65" max="360" value="100" step="5"></label>
+          <label class="range"><span>舞台前后<output for="depth"></output></span><input type="range" id="depth" min="-70" max="60" value="12" step="2"></label>
+          <details id="artist-placement">
+            <summary>角色位置</summary>
+            <label class="range"><span>左右<output for="artist-x"></output></span><input type="range" id="artist-x" min="-50" max="50" step=".1" value="0"></label>
+            <label class="range"><span>上下<output for="artist-y"></output></span><input type="range" id="artist-y" min="-50" max="50" step=".1" value="0"></label>
+            <div class="artist"><small>按住 Shift 拖动画面</small><button id="center-artist">角色居中</button></div>
+          </details>
+          <div class="artist-import"><button id="choose-actor"><i data-icon="import"></i>导入模型</button></div>
+          <small id="artist-formats">VRM · GLB / glTF · PMX / PMD · ZIP</small>
+          <div id="credits"><span id="artist-name"></span><small id="artist-credit"></small></div>
+        </section>
+        <section id="motion-module" hidden>
+          <label class="motion-picker" id="motion-row">片段<select id="motion" aria-label="动作片段"></select></label>
+          <div id="timeline">
+            <input type="range" id="seek" aria-label="动作进度" min="0" max="1" step="1" value="0">
+            <div class="timecode"><output id="current-time">0:00</output><span id="play-status"></span><output id="end-time">0:00</output></div>
+            <div class="transport">
+              <button id="restart" aria-label="回到开头" title="回到开头"><i data-icon="start"></i></button>
+              <button id="play-motion" aria-label="播放动作"></button>
+              <button id="loop" title="切换循环播放" aria-label="循环播放" aria-pressed="true"><i data-icon="repeat"></i><span>循环</span></button>
+              <select id="rate" aria-label="播放速度"><option>0.25×</option><option>0.5×</option><option>0.75×</option><option selected>1×</option><option>1.25×</option><option>1.5×</option><option>2×</option></select>
+            </div>
+          </div>
+          <div class="artist-import"><button id="choose-motion"><i data-icon="import"></i>导入动作</button>
+            <button id="rig-picker" hidden><i data-icon="user"></i>打开带骨骼的模型</button></div>
+          <small id="motion-formats"></small>
+        </section>
+        <section id="scenery-module" hidden>
+          <label class="motion-picker">背景<select id="background" aria-label="舞台背景">
+            <option value="gallery">晨光花房</option><option value="stage">霓虹舞台</option><option value="plain">素色摄影棚</option>
+          </select></label>
+        </section>
+        <section id="render-module" hidden>
+          <label class="motion-picker" id="look-row">材质<select id="artist-look" aria-label="渲染风格">
+            <option value="cel">柔光赛璐璐</option><option value="pbr">原版材质</option>
+          </select></label>
+          <div id="render-sliders"></div>
+          <div class="artist-import">
+            <button id="load-profile" title="导入渲染方案"><i data-icon="import"></i>导入</button>
+            <button id="save-profile" title="导出渲染方案"><i data-icon="download"></i>导出</button>
+            <button id="reset-profile" title="还原渲染参数"><i data-icon="reset"></i>还原</button>
+          </div>
+          <small>EyeCatch 渲染方案 · JSON</small>
+        </section>
+        <input type="file" hidden id="profile-file" accept=".json">
+        <input type="file" hidden id="actor-file" accept=".vrm,.glb,.gltf,.pmx,.pmd,.zip">
+        <input type="file" hidden id="motion-file" accept=".vrma,.vmd,.bvh,.zip">
+      </div>
+      <div id="actor-status" role="status" hidden>
+        <span></span><button id="pick-model" hidden>打开模型</button>
+      </div>
+      <output id="debug" hidden></output>
+      <div id="notice" role="status" hidden></div>
+      <div class="hud-bottom">
+        <div class="scenes">
+          <button id="prev" aria-label="上一个场景" title="上一个场景"><i data-icon="left"></i></button>
+          <div class="scene-copy"><span id="scene-name">星环漫游</span><span id="motion-label"></span><div id="dots" aria-hidden="true"><b></b><b></b><b></b><b></b></div></div>
+          <button id="next" aria-label="下一个场景" title="下一个场景"><i data-icon="right"></i></button>
+        </div>
+        <span class="hint"><i data-icon="mouse"></i><span id="hint-text">移动鼠标改变视点</span></span>
+      </div>
+      <p id="error" role="alert" hidden></p>
+    </section>
+    <section class="stats" aria-label="实时数据">
+      <div class="stat">
+        <span class="stat-label"><i data-icon="eye"></i>眼位坐标 <small>mm</small></span>
+        <div class="position"><span><em>X</em><b id="eye-x">0</b></span><span><em>Y</em><b id="eye-y">0</b></span><span><em>Z</em><b id="eye-z">500</b></span></div>
+      </div>
+      <div class="stat"><span class="stat-label"><i data-icon="layers"></i>屏幕数量</span><div><b id="surfaces">1</b> <small>块</small></div></div>
+      <div class="stat"><span class="stat-label"><i data-icon="ratio"></i>画布尺寸</span><div><b id="size">—</b> <small>px</small></div></div>
+      <div class="stat"><span class="stat-label"><i data-icon="activity"></i>渲染帧率</span><div><b id="fps">—</b> <small>FPS</small><svg id="spark" viewBox="0 0 62 20" aria-hidden="true"><path></path></svg></div></div>
+    </section>
+  </div>
+  <aside id="display-settings">
+    <button id="close-display" aria-label="关闭设置"><i data-icon="x"></i></button>
+    <div class="panel-title"><h2><i data-icon="sliders"></i>控制面板</h2><button id="reset"><i data-icon="reset"></i>重置</button></div>
+    <div class="control-block">
+      <h3>屏幕布局<span id="custom-tag" hidden>已导入</span></h3>
+      <div id="layouts" aria-label="屏幕布局" role="group">
+        <button data-layout="flat" aria-pressed="true">
+          <svg viewBox="0 0 42 32"><rect x="4" y="5" width="34" height="22" rx="3"/></svg>单屏
+        </button>
+        <button data-layout="hinge2" aria-pressed="false">
+          <svg viewBox="0 0 42 32"><path d="M8 3h26q2 0 2 2v11H6V5q0-2 2-2Z"/><path d="M6 16h30l4 10q.5 2-2 2H4q-2.5 0-2-2Z"/></svg>双折屏
+        </button>
+        <button data-layout="hinge3" aria-pressed="false">
+          <svg viewBox="0 0 42 32"><path d="M9 2h24l4 9H5Z"/><path d="M5 11h32v9H5Z"/><path d="M5 20h32l3 9H2Z"/></svg>三折屏
+        </button>
+        <button data-layout="grid" aria-pressed="false">
+          <svg viewBox="0 0 42 32"><rect x="3" y="3" width="16" height="11" rx="1.7"/><rect x="23" y="3" width="16" height="11" rx="1.7"/><rect x="3" y="18" width="16" height="11" rx="1.7"/><rect x="23" y="18" width="16" height="11" rx="1.7"/></svg>拼接屏
+        </button>
+      </div>
+      <div id="layout-options" hidden>
+        <label class="range" id="angle-row"><span>折叠角度 <output for="angle"></output></span><input type="range" id="angle" min="0" max="180" value="116"></label>
+        <label class="range" id="angle2-row"><span>第二折角 <output for="angle2"></output></span><input type="range" id="angle2" min="0" max="180" value="116"></label>
+        <label id="grid-row" class="line">拼接数量<input id="count" type="number" min="1" max="4096" value="4"></label>
+      </div>
+    </div>
+    <div class="control-block">
+      <h3 id="mode-title">视点控制</h3>
+      <div id="modes" role="group" aria-label="视点来源">
+        <button data-mode="pointer" aria-pressed="true"><i data-icon="pointer"></i>指针</button>
+        <button data-mode="camera" aria-pressed="false"><i data-icon="camera"></i>摄像头</button>
+        <button data-mode="auto" aria-pressed="false"><i data-icon="wave"></i>自动</button>
+      </div>
+      <label class="range" id="gain-row" hidden><span>跟随强度 <output for="gain"></output></span><input type="range" id="gain" min="0.5" max="4" step="0.1" value="2.5" aria-label="跟随强度"></label>
+      <label class="range" id="smoothing-row" hidden><span>跟随平滑度 <output for="smoothing"></output></span><input type="range" id="smoothing" min="0" max="100" step="5" value="60" aria-label="跟随平滑度"></label>
+      <label class="range"><span>观看距离 <output for="distance"></output></span><input type="range" id="distance" min="220" max="950" step="5" value="500"></label>
+      <button id="open-calibration"><i data-icon="focus"></i>视点校准<i data-icon="right"></i></button>
+    </div>
+    <div class="control-block switches">
+      <label><i data-icon="grid"></i>视口边框<input type="checkbox" id="edges" role="switch"></label>
+      <label><i data-icon="bug"></i>调试信息<input type="checkbox" id="info" role="switch"></label>
+    </div>
+    <div id="advanced-tools"></div>
+  </aside>
+</main>
+<dialog id="calibration" class="drawer">
+  <form id="cal-form">
+    <div class="dialog-head"><h2>视点校准</h2><button type="button" data-close aria-label="关闭"><i data-icon="x"></i></button></div>
+    <p>正对屏幕，保持自然坐姿。摄像头只在选择摄像头模式后开启，图像在本机处理。</p>
+    <label>水平视场角 HFOV (°)<input id="hfov" type="number" required min="20" max="140" step=".1"></label>
+    <label>忽略微小偏移 (°)<input id="deadband" type="number" required min="0" max="3" step=".05"></label>
+    <div class="pair">
+      <label>摄像头 X (mm)<input id="cam-x" type="number" required min="-1000" max="1000" step=".1"></label>
+      <label>摄像头 Y (mm)<input id="cam-y" type="number" required min="-1000" max="1000" step=".1"></label>
+    </div>
+    <label>画面顺时针旋转<select id="rotation"><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></label>
+    <label class="switch-line">水平镜像<input id="mirror" type="checkbox" role="switch"></label>
+    <label class="switch-line">相对首次头部方位自动居中<input id="center" type="checkbox" role="switch"></label>
+    <label>画布可见区域的实测宽度 (mm)<input id="mm" type="number" min="10" max="20000" step=".1" placeholder="自动模拟"></label>
+    <p>只跟随头部中心相对镜头的水平方位和仰角。深度由观看距离决定。关闭自动居中后按相机偏移定位，向右和向上为正。</p>
+    <button type="button" id="gyro"><i data-icon="gyro"></i>启用陀螺仪</button>
+    <div class="dialog-foot"><button type="button" id="recenter">重设中心</button><button class="primary" type="submit">保存校准</button></div>
+  </form>
+</dialog>
+<dialog id="json">
+  <form id="json-form">
+    <div class="dialog-head"><h2>拓扑配置</h2><button type="button" data-close aria-label="关闭"><i data-icon="x"></i></button></div>
+    <p>角点顺序为左下、右下、左上、右上，单位为毫米。视口从画布左下角起算，单位为 CSS 像素。导入后视口保持固定。</p>
+    <div class="json-tools"><button type="button" id="dual">双窗口示例</button><button type="button" id="details">读取屏幕排列</button><button type="button" id="load">打开文件</button><input type="file" id="file" accept=".json,application/json" hidden></div>
+    <label><textarea id="code" aria-label="拓扑 JSON" spellcheck="false" required></textarea></label>
+    <p role="alert" class="form-error"></p>
+    <div class="dialog-foot"><button type="button" id="export"><i data-icon="download"></i>导出 JSON</button><button class="primary" type="submit">应用拓扑</button></div>
+  </form>
+</dialog>
+<dialog id="session">
+  <form id="session-form">
+    <div class="dialog-head"><h2>多窗口同步</h2><button type="button" data-close aria-label="关闭"><i data-icon="x"></i></button></div>
+    <p>在同一会话中同步眼位、场景和时间。用「拓扑配置」中的双窗口示例，把两块屏幕分配给窗口 1 和 2。</p>
+    <label>会话名称<input required id="room" value="eyecatch" maxlength="48"></label>
+    <label>本窗口编号 (owner)<input required id="owner" value="1" maxlength="80"></label>
+    <label>WebSocket 中继地址（可选）<input type="url" id="relay" placeholder="留空使用本机 BroadcastChannel"></label>
+    <p>填写中继地址会将眼位和手动拓扑发给该中继，仅使用可信服务。摄像头画面始终保留在本机。</p>
+    <p role="status" id="session-status"></p>
+    <p role="alert" class="form-error"></p>
+    <div class="dialog-foot"><button type="button" id="disconnect">断开</button><button type="button" id="new-window">打开下一窗口</button><button class="primary" type="submit">加入会话</button></div>
+  </form>
+</dialog>
+<dialog id="help">
+  <div class="dialog-head"><h2>使用指南</h2><button data-close aria-label="关闭"><i data-icon="x"></i></button></div>
+  <h3>从一扇窗口看进去</h3>
+  <p>移动鼠标或在画面上拖动手指，观察近处的星环和远处的星空如何相对移动。单视点投影适合一位观看者。</p>
+  <h3>模拟不同屏幕</h3>
+  <p>切换布局，打开视口边框检查接缝。180° 表示完全展平，90° 时下屏朝观看者展开。折屏画面在平面显示器上会有透视变形。眼位处于屏幕后方时，该面留空。</p>
+  <h3>跟随真实视点</h3>
+  <p>选择摄像头并允许访问，正对屏幕重设中心。画面抖动时调高「跟随平滑度」，感觉跟手太慢时调低。拒绝权限或跟踪丢失时仍可移动指针。</p>
+  <h3>角色舞台</h3>
+  <p>从「角色舞台」进入工作台。在「角色」里切换本机模型或导入 VRM、GLB、自包含 glTF、PMX / PMD 或 ZIP。「动作」面板根据骨骼提供 VRMA、BVH、VMD 或内置片段，支持拖动、变速和循环。V6 静态版保留站姿，播放 VMD 请另选原始 MMD 模型包。</p>
+  <p>「布景」切换舞台背景。「渲染」调整材质和光影，可导入和导出 EyeCatch JSON 方案。切换或还原渲染方案会保留当前布景。发丝、面部、眼睛和描边参数适用于初音 V6 和可识别材质的 PMX/PMD 模型。屏幕布局和校准在右上角「设置」里。</p>
+  <h3>快捷键</h3>
+  <p>空格暂停，方向键 ← → 切换场景，F 切换全屏，H 隐藏或显示画面控件，Esc 退出全屏。</p>
+</dialog>
+<div id="toast" hidden role="status"></div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

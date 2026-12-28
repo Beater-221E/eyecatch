@@ -1,0 +1,41 @@
+{
+  "name": "eyecatch",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "import:hbs": "node scripts/import-hbs.mjs",
+    "dev": "vite --host 127.0.0.1",
+    "check": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build && node scripts/offline.mjs",
+    "desktop": "pnpm run build && node scripts/desktop.mjs",
+    "studio": "pnpm run build && node scripts/desktop.mjs --no-zip",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "node --test tests/*.test.ts",
+    "test:browser": "playwright test",
+    "relay": "node scripts/relay.mjs"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "0.10.32",
+    "@pixiv/three-vrm": "^3.6.1",
+    "@pixiv/three-vrm-animation": "^3.6.1",
+    "fflate": "~0.8.4",
+    "lucide": "^0.577.0",
+    "three": "0.184.0",
+    "three-stdlib": "2.36.0",
+    "ws": "^8.18.3"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.2",
+    "@types/node": "^24.10.0",
+    "@types/three": "0.184.0",
+    "ajv": "^8.17.1",
+    "mmd-parser": "1.0.4",
+    "sharp": "0.34.5",
+    "typescript": "~5.9.3",
+    "vite": "~7.3.8"
+  }
+}

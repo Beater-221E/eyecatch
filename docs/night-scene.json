@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "background": "#17223b",
+  "floor": false,
+  "lighting": {"color": "#e5edff", "intensity": 1.4, "ambient": 0.5}
+}

@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self';img-src 'self' data: blob:;connect-src 'self' data: blob:;style-src 'self' 'unsafe-inline';script-src 'self' 'wasm-unsafe-eval';worker-src 'self' blob:">
+  <title>EyeCatch · 动态壁纸</title>
+  <link rel="stylesheet" href="/src/desktop/panel.css">
+</head>
+<body>
+  <header>
+    <div class="logo"><img src="/icon.svg" width="31" height="31" alt="">EyeCatch</div>
+    <span id="running" role="status">正在准备场景</span>
+    <button id="pause" disabled><i data-icon="pause"></i><span>暂停</span></button>
+    <button id="focus-preview" hidden><i data-icon="expand"></i>放大预览</button>
+    <button id="wallpaper" class="solid" hidden><i data-icon="wallpaper"></i>应用为壁纸</button>
+    <button id="hide" class="solid"><i data-icon="tray"></i>收起到托盘</button>
+  </header>
+  <main>
+    <section class="overview">
+      <div class="headline"><div class="with-help"><h1>我的桌面</h1><span id="hint" data-help="预览操作"></span></div><span id="count"></span>
+        <button id="open-rig" hidden disabled><i data-icon="rig"></i>屏幕校准</button>
+        <button id="center-actor" hidden><i data-icon="reset"></i>角色归位</button>
+      </div>
+      <div id="backdrop">
+        <div id="screens" aria-label="显示器预览"></div>
+        <div id="waiting">正在准备壁纸…</div>
+      </div>
+      <div id="clips" hidden>
+        <button id="rewind" title="回到开头" aria-label="回到开头"><i data-icon="rewind"></i></button>
+        <button id="play" class="solid" aria-label="暂停动作"></button>
+        <span id="now">0:00</span>
+        <input type="range" id="seek" aria-label="进度" min="0" max="1" step="1" value="0">
+        <span id="end"></span>
+        <button id="repeat" title="循环" aria-label="循环" aria-pressed="true"><i data-icon="repeat"></i></button>
+        <select id="rate" aria-label="速度"></select>
+      </div>
+      <div id="layout" class="segments" role="group" aria-label="壁纸布局">
+        <button data-value="span"><i data-icon="span"></i>跨屏延展</button>
+        <button data-value="each"><i data-icon="each"></i>分屏取景</button>
+        <button data-value="single"><i data-icon="single"></i>单屏显示</button>
+      </div>
+      <div id="devices"></div>
+    </section>
+    <section class="inspector">
+      <nav role="tablist" aria-label="工作台工具">
+        <button id="tab-scene" role="tab" aria-controls="panel-scene" aria-selected="true">场景</button>
+        <button id="tab-physics" role="tab" aria-controls="panel-physics" aria-selected="false" tabindex="-1">解算</button>
+        <button id="tab-render" role="tab" aria-controls="panel-render" aria-selected="false" tabindex="-1">渲染</button>
+        <button id="tab-settings" role="tab" aria-controls="panel-settings" aria-selected="false" tabindex="-1">设置</button>
+      </nav>
+      <div id="panels">
+        <article id="panel-scene" role="tabpanel" aria-labelledby="tab-scene">
+          <div id="library">
+            <div class="asset-row" id="row-model"><label for="scene">模型</label><select id="scene"></select>
+              <button data-import="model" aria-label="导入模型文件夹" title="导入模型文件夹" hidden><i data-icon="add"></i></button>
+              <button data-folder="model" aria-label="打开模型素材目录" title="打开模型素材目录" hidden><i data-icon="open"></i></button>
+            </div>
+            <div class="asset-row" id="row-motion">
+              <span class="with-help"><label for="performance">动作</label><span id="action-tip" data-help="动作与表情" data-for="performance"><span id="track-info" hidden></span><span id="action-format"></span></span></span>
+              <select id="performance"></select>
+              <button data-import="motion" aria-label="导入动作文件夹" title="导入动作文件夹" hidden><i data-icon="add"></i></button>
+              <button data-folder="motion" aria-label="打开动作素材目录" title="打开动作素材目录" hidden><i data-icon="open"></i></button>
+            </div>
+            <div class="asset-row" id="row-scene"><label for="environment">背景</label><select id="environment"></select>
+              <button data-import="scene" aria-label="导入背景文件夹" title="导入背景文件夹" hidden><i data-icon="add"></i></button>
+              <button data-folder="scene" aria-label="打开背景素材目录" title="打开背景素材目录" hidden><i data-icon="open"></i></button>
+            </div>
+          </div>
+          <hr>
+          <div class="row">
+            <span class="with-help">视点<span id="view-info" data-help="视点与摄像头" data-for="view">自动视点会缓慢环绕角色。选择摄像头后，坐好并点「重设视点」，再左右或上下移动头部。原地转脸时若画面晃动，可调高「忽略微小偏移」。画面仅在本机处理，重启后需手动开启摄像头。</span></span>
+            <div class="segments" id="view">
+            <button data-value="auto">自动</button><button data-value="camera">摄像头</button><button data-value="fixed">固定</button>
+          </div></div>
+          <div id="gain-control"></div>
+          <div id="cameraInfo" hidden><div id="smoothing"></div>
+            <div class="headline"><small id="camera"></small><button id="recenter">重设视点</button></div>
+          </div>
+          <div id="framing">
+            <hr>
+            <div class="segments" id="shots"><button data-value="1">全身</button><button data-value="2.6">半身</button><button data-value="3.4">特写</button></div>
+            <div id="composition"></div>
+            <details id="position-tools"><summary>微调位置</summary><div id="position"></div></details>
+          </div>
+        </article>
+        <article id="panel-physics" role="tabpanel" aria-labelledby="tab-physics" hidden>
+          <p id="physics-empty" role="status">正在准备场景…</p>
+          <div id="physics-tools" hidden>
+            <div class="row">
+              <span class="with-help"><label for="physics">物理模式</label><span id="physics-info" data-help="物理模式" data-for="physics">平滑、节能和高质量共用解算缓存，分别使用平滑插值、逐帧采样和球面插值。关闭后播放原始动作。</span></span>
+              <select id="physics">
+                <option value="auto">平滑</option><option value="eco">节能</option>
+                <option value="quality">高质量</option><option value="off">关闭</option>
+              </select>
+            </div>
+            <small id="physics-note" role="status"></small>
+            <div id="physics-advanced">
+              <hr>
+              <label id="solver-row" class="row" hidden>解算器<select id="solver">
+                <option value="bullet">专业 · Bullet</option><option value="light">轻量</option>
+              </select></label>
+              <div id="physics-ranges"></div>
+              <div class="actions">
+                <button id="physics-defaults">默认参数</button>
+                <button id="rebake" class="solid">重新解算</button>
+                <span id="rebake-info" data-help="重新解算" data-for="rebake">点击「重新解算」后才会应用参数，替换本段缓存，并将这些参数设为该模型新动作的默认值。</span>
+              </div>
+            </div>
+          </div>
+        </article>
+        <article id="panel-render" role="tabpanel" aria-labelledby="tab-render" hidden>
+          <div class="asset-row" id="row-preset"><label for="preset">方案</label><select id="preset"></select>
+            <button data-import="preset" aria-label="导入方案文件夹" title="导入方案文件夹" hidden><i data-icon="add"></i></button>
+            <button data-folder="preset" aria-label="打开方案素材目录" title="打开方案素材目录" hidden><i data-icon="open"></i></button>
+          </div>
+          <div id="appearance">
+            <hr>
+            <label class="row" id="style-row">材质<select id="style"><option value="cel">柔光赛璐璐</option><option value="pbr">原版材质</option></select></label>
+            <div id="tones"></div>
+            <button id="save" class="wide" hidden><i data-icon="save"></i>保存为方案</button>
+          </div>
+          <p id="no-actor" hidden>在「场景」中选择角色模型后，可调整材质和灯光。</p>
+        </article>
+        <article id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+          <label class="row">画质<select id="quality"><option value="low">节能</option><option value="balanced">均衡</option><option value="native">原生分辨率</option></select></label>
+          <div class="row">
+            <span class="with-help"><label for="fps">帧率上限</label><span id="refresh-info" data-help="帧率上限" data-for="fps"></span></span>
+            <select id="fps"></select>
+          </div>
+          <details id="calibration" hidden>
+            <summary>屏幕尺寸</summary>
+            <label class="row">显示器<select id="calibrate-screen"></select></label>
+            <label class="row">对角线（英寸）<input id="diagonal" type="number" min="4" max="120" step="0.1"></label>
+            <div class="headline"><small id="dimensions"></small><button id="auto-size">恢复自动</button></div>
+          </details>
+          <details id="lens-calibration">
+            <summary>摄像头校准</summary>
+            <div class="row">
+              <span class="with-help"><label for="hfov">水平视场角（°）</label><span id="hfov-info" data-help="水平视场角" data-for="hfov">填写摄像头的水平视场角。留空恢复 65°。修改后请坐好并重设视点。</span></span>
+              <input id="hfov" type="number" min="25" max="140" step="0.1" placeholder="65">
+            </div>
+          </details>
+          <div id="desktop-options">
+          <hr>
+          <div class="row">
+            <span class="with-help"><label for="smart">全屏应用时暂停</label><span id="pause-info" data-help="自动暂停" data-for="smart">检测到全屏应用时暂停壁纸，退出全屏后继续。锁屏时始终自动暂停。</span></span>
+            <input type="checkbox" id="smart" role="switch">
+          </div>
+          <label class="row">登录 Windows 时启动<input type="checkbox" id="startup" role="switch"></label>
+          <hr>
+          <button class="wide" id="restart"><i data-icon="reset"></i>重新连接桌面</button>
+          <button class="wide" id="exit"><i data-icon="power"></i>退出并恢复桌面</button>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+  <dialog id="rig" aria-labelledby="rig-title">
+    <div class="rig-bar">
+      <h1 id="rig-title">屏幕校准</h1>
+      <span id="rig-help" data-help="三视图操作">拖动副屏调整位置，拖动圆形手柄旋转。开启「参考网格」可检查两屏接缝。</span>
+      <button id="rig-cancel">取消</button>
+      <button id="rig-save" class="solid">应用到跨屏</button>
+    </div>
+    <div class="rig-body">
+      <div class="rig-views">
+        <div><h2>正视图 <span>左右 · 上下</span></h2><svg id="rig-front" aria-label="正视图"></svg></div>
+        <div><h2>右视图 <span>前后 · 上下</span></h2><svg id="rig-side" aria-label="右视图"></svg></div>
+        <div><h2>俯视图 <span>左右 · 前后</span></h2><svg id="rig-top" aria-label="俯视图"></svg></div>
+        <div><h2>观看预览 <button id="rig-grid" aria-pressed="false" title="在主屏平面上绘制连续的参考线，检查两屏接缝">参考网格</button></h2><div id="rig-live"></div></div>
+      </div>
+      <div class="rig-controls">
+        <label class="row">显示器<select id="rig-screen"></select></label>
+        <div class="rig-block">
+          <h2>屏幕位置（mm）<span id="rig-position-info" data-help="屏幕位置与角度">主屏固定。上下偏移以 Windows 布局为基准，向下为正。向前表示靠近你。正偏航使右边靠近，正俯仰使上边靠近，正旋转为顺时针。</span><button id="rig-reset">重置此屏</button></h2>
+          <div id="rig-translation" class="rig-fields"></div>
+          <div id="rig-angles"></div>
+          <small id="rig-origin" hidden>主屏固定，请选择副屏调整。</small>
+        </div>
+        <div class="rig-block">
+          <h2>观看位置（mm）<span id="rig-seat-info" data-help="观看位置">视距是双眼到主屏平面的垂直距离。以主屏中心为原点，向右、向上为正。</span><button id="rig-seat-reset">恢复默认</button></h2>
+          <div id="rig-seat" class="rig-fields"></div>
+          <div class="rig-gain"><span id="rig-strength"></span><button id="rig-natural">设为 1×</button></div>
+        </div>
+      </div>
+    </div>
+    <div id="rig-warning" role="alert" hidden></div>
+  </dialog>
+  <div id="message" role="status" hidden></div>
+  <script type="module" src="/src/desktop/panel.ts"></script>
+</body>
+</html>
